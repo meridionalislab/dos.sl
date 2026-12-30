@@ -1,0 +1,5 @@
+# Slang and mx assembly both use S-expressions and semicolon comments.
+*.sl linguist-language=Common-Lisp
+*.asm linguist-language=Assembly
+
+/ms-dos.qcow2 linguist-generated
