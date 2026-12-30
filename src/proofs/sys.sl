@@ -1,0 +1,17 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../programs/sys/sys-rules.sl")
+(theorem sys-first () (== i64 (sys-first-free 512) 5) (refl))
+(theorem sys-double () (== i64 (sys-first-free 1024) 4) (refl))
+(theorem sys-large () (== i64 (sys-first-free 4096) 3) (refl))
+(theorem sys-fit () (== i64 (sys-room 139 66 73) 1) (refl))
+(theorem sys-short () (== i64 (sys-room 138 66 73) 0) (refl))
+(theorem sys-loader () (== i64 (sys-size 1535 1536) 0) (refl))
+(theorem sys-big () (== i64 (sys-size 65537 1) 0) (refl))
+(theorem sys-bpb () (== i64 (sys-unit 512 41) 1) (refl))
+(theorem sys-floppy () (== i64 (sys-physical 240) 0) (refl))
+(theorem sys-hard () (== i64 (sys-physical 248) 128) (refl))
+(theorem sys-second () (== i64 (sys-destination 2 2 0) 1) (refl))
+(theorem sys-assigned () (== i64 (sys-destination 1 2 0) 0) (refl))
+(theorem sys-substitute () (== i64 (sys-destination 2 2 1) 0) (refl))
+(sys-first-free 512)

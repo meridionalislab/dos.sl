@@ -1,0 +1,16 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../programs/mode/mode-rules.sl")
+(theorem mode-com-default () (== i64 (mode-line 8) 0xfa) (refl))
+(theorem mode-110-default () (== i64 (mode-line 1) 0x1e) (refl))
+(theorem mode-110-stop () (== i64 (mode-stop 1) 2) (refl))
+(theorem mode-fast-stop () (== i64 (mode-stop 2) 1) (refl))
+(theorem mode-at-message () (== i64 (mode-stop 0x2238) 2) (refl))
+(theorem mode-at-line () (== i64 (mode-line 0x2238) 0xe3) (refl))
+(theorem mode-at-odd () (== i64 (mode-line 0x1125) 0x8a) (refl))
+(theorem mode-fastest () (== i64 (mode-value 0 16) 8) (refl))
+(theorem mode-ps2 () (== i64 (mode-value 0 17) -1) (refl))
+(theorem mode-even () (== i64 (mode-value 1 4) 1) (refl))
+(theorem mode-retry-none () (== i64 (mode-value 4 6) 1) (refl))
+(theorem mode-unknown () (== i64 (mode-value 2 0) 0) (refl))
+(mode-line 8)

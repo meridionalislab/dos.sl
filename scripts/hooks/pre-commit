@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# check both names so renaming a source file to markdown still rebuilds.
+if git diff --cached --quiet --no-renames -- . \
+    ':(exclude,glob)**/*.md' ':(exclude,top,literal)LICENSE'; then
+    exit 0
+fi
+
+# bake from the index. unstaged kernel and example edits stay local.
+mkdir -p bin
+stage=$(mktemp -d "$root/bin/index.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+git checkout-index --all --prefix="$stage/"
+mkdir -p "$stage/bin"
+for dir in tools reference; do
+    if [ -d "bin/$dir" ]; then ln -s "$root/bin/$dir" "$stage/bin/$dir"; fi
+done
+OPT=O2 "$stage/bake.sh" "$stage/bin/new.qcow2"
+python3 -c 'import os, sys; os.replace(sys.argv[1], "ms-dos.qcow2")' "$stage/bin/new.qcow2"
+git add -- ms-dos.qcow2

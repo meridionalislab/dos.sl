@@ -1,0 +1,20 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../kernel/cpu/bios-rules.sl")
+
+(theorem first-cell () (== i64 (bios-cell 0) 0) (refl))
+(theorem last-cell () (== i64 (bios-cell 0x184f) 1999) (refl))
+(theorem right-edge () (== i64 (bios-cell 0x1850) -1) (refl))
+(theorem next-screen () (== i64 (bios-cell 0x1900) -1) (refl))
+(theorem last-page () (== i64 (+ (bios-page 7) 4096) 0x8c0000) (refl))
+(theorem first-page () (== i64 (bios-page 0) 0x8b8000) (refl))
+(theorem page-mask () (== i64 (bios-page 8) (bios-page 0)) (refl))
+(theorem clear-rectangle ((row i64) (height i64) (down i64))
+  (== i64 (bios-line row height 0 down) -1) (refl))
+(theorem scroll-forward () (== i64 (bios-line 22 25 2 0) 24) (refl))
+(theorem scroll-fill-bottom () (== i64 (bios-line 23 25 2 0) -1) (refl))
+(theorem scroll-reverse () (== i64 (bios-line 2 25 2 1) 0) (refl))
+(theorem scroll-fill-top () (== i64 (bios-line 1 25 2 1) -1) (refl))
+(theorem copy-last-first () (== i64 (bios-row 0 25 1) 24) (refl))
+(theorem copy-first-last () (== i64 (bios-row 24 25 1) 0) (refl))
+(bios-position 1999)

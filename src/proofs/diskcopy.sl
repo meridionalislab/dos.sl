@@ -1,0 +1,18 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../programs/bits/diskcopy-rules.sl")
+(theorem dc-blank-track () (== i64 (dc-tracks 0 18 2) 0) (refl))
+(theorem dc-short-track () (== i64 (dc-tracks 2879 18 2) 0) (refl))
+(theorem dc-1440 () (== i64 (dc-tracks 2880 18 2) 80) (refl))
+(theorem dc-360 () (== i64 (dc-tracks 720 9 2) 40) (refl))
+(theorem dc-capacity () (== i64 (dc-tracks 2916 18 2) 0) (refl))
+(theorem dc-both-switches () (== i64 (dc-sectors 3 18) 8) (refl))
+(theorem dc-first-head () (== i64 (dc-heads 3 2) 1) (refl))
+(theorem dc-track-stride () (== i64 (dc-offset 1 0 2 18) 18432) (refl))
+(theorem dc-last-sector () (== i64 (+ (dc-offset 79 1 2 18) 9216) 1474560) (refl))
+(theorem dc-copy-passes () (== i64 (dc-swaps 4 80 36) 5) (refl))
+(theorem dc-compare-passes () (== i64 (dc-swaps 0 80 36) 3) (refl))
+(theorem dc-serial-enabled () (== i64 (dc-extended 240 40) 1) (refl))
+(theorem dc-no-bpb () (== i64 (dc-extended 240 39) 0) (refl))
+(theorem dc-serial-midnight () (== i64 (dc-serial 0x07ea0c1d 0) 0x07ea0c1d) (refl))
+(dc-tracks 2880 18 2)

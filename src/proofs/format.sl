@@ -1,0 +1,15 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../programs/bits/format-rules.sl")
+(theorem fmt-odd-size () (== i64 (fmt-size 640) 0) (refl))
+(theorem fmt-single () (== i64 (fmt-width 160) 8) (refl))
+(theorem fmt-180 () (== i64 (fmt-units 180) 351) (refl))
+(theorem fmt-low () (== i64 (fmt-media 360) 253) (refl))
+(theorem fmt-small () (== i64 (fmt-media 320) 255) (refl))
+(theorem fmt-double () (== i64 (fmt-units 720) 713) (refl))
+(theorem fmt-high () (== i64 (fmt-units 1200) 2371) (refl))
+(theorem fmt-capacity () (== i64 (fmt-units 1440) 2847) (refl))
+(theorem fmt-missing () (== i64 (fmt-options 0 0 80 0) 2) (refl))
+(theorem fmt-exclusive () (== i64 (fmt-options 3 0 0 0) 1) (refl))
+(theorem fmt-date () (== i64 (fmt-serial 0x07ea0c1d 0x1010 0x1234) 0x1e5117fa) (refl))
+(fmt-units 1440)

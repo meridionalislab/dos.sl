@@ -1,0 +1,15 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../drivers/serial/serial-rules.sl")
+(theorem uart-110 () (== i64 (uart-divisor 0x1e) 1047) (refl))
+(theorem uart-150 () (== i64 (uart-divisor 0x20) 768) (refl))
+(theorem uart-2400 () (== i64 (uart-divisor 0xa2) 48) (refl))
+(theorem uart-9600 () (== i64 (uart-divisor 0xe3) 12) (refl))
+(theorem uart-8n1 () (== i64 (uart-line 0xe3) 3) (refl))
+(theorem uart-last () (== i64 (uart-port 0x3ff) 1) (refl))
+(theorem uart-outside () (== i64 (uart-port 0x400) 0) (refl))
+(theorem uart-data () (== i64 (uart-register 0x3f8 3) 0) (refl))
+(theorem uart-dlm () (== i64 (uart-register 0x3f9 131) 9) (refl))
+(theorem uart-iir () (== i64 (uart-register 0x3fa 131) 2) (refl))
+(theorem uart-feedback () (== i64 (uart-modem 31) 240) (refl))
+(uart-divisor 0xe3)

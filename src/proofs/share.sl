@@ -1,0 +1,62 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../programs/share/share-rules.sl")
+
+(theorem share-compat () (== i64 (share-conflict 2 0) 0) (refl))
+(theorem share-first-compat () (== i64 (share-conflict 0 64) 32) (refl))
+(theorem share-second-compat () (== i64 (share-conflict 64 0) 83) (refl))
+(theorem share-read-pair () (== i64 (share-conflict 32 64) 0) (refl))
+(theorem share-deny-write () (== i64 (share-conflict 32 65) 32) (refl))
+(theorem share-deny-read () (== i64 (share-conflict 64 49) 32) (refl))
+(theorem share-deny-both () (== i64 (share-conflict 18 66) 32) (refl))
+(theorem share-extended () (== i64 (share-compact-error 83) 5) (refl))
+(theorem share-lock-error () (== i64 (share-compact-error 33) 33) (refl))
+(theorem share-touch () (== i64 (share-overlap 6 4 10 5) 0) (refl))
+(theorem share-last-byte () (== i64 (share-overlap 6 4 9 2) 1) (refl))
+(theorem share-included () (== i64 (share-overlap 4 16 6 1) 1) (refl))
+(theorem share-room () (== i64 (share-fits 62500 20) 1) (refl))
+(theorem share-no-room () (== i64 (share-fits 62501 20) 0) (refl))
+(theorem share-table-end () (== i64 (share-lock-row 4096) 0x9c0000) (refl))
+(theorem share-largest () (== i64 (>= (share-base 62500) (share-lock-row 20)) 1) (refl))
+(theorem share-bytes () (== i64 (- 0x9bfffd (share-base 2048)) 2045) (refl))
+(theorem share-redirect () (== i64 (share-name-size 0 3 0) 19) (refl))
+(theorem share-root () (== i64 (share-name-size 0 7 3) 27) (refl))
+(theorem share-folder () (== i64 (share-name-size 9 7 3) 36) (refl))
+(theorem share-full () (== i64 (share-take 26 27) 0) (refl))
+(theorem share-exact () (== i64 (share-take 27 27) 27) (refl))
+(theorem share-absorb () (== i64 (share-take 44 27) 44) (refl))
+(theorem share-split () (== i64 (share-take 45 27) 27) (refl))
+(theorem share-full-compat () (== i64 (share-pool-error 128 0) -83) (refl))
+(theorem share-full-create () (== i64 (share-pool-error 66 1) -83) (refl))
+(theorem share-full-deny-none () (== i64 (share-pool-error 66 0) -32) (refl))
+(theorem share-link-first () (== i64 (share-link 0x920000) 0x921400) (refl))
+(theorem share-link-last () (== i64 (share-link 0x920fe0) 0x9217f8) (refl))
+(theorem share-status-a () (== i64 (share-file-flags 65) 64) (refl))
+(theorem share-status-z () (== i64 (share-file-flags 90) 89) (refl))
+(theorem share-last-close () (== i64 (share-close-ax 1) 0x3e01) (refl))
+(theorem share-close-wrap () (== i64 (share-close-ax 258) 0x3e02) (refl))
+(theorem share-all-processes () (== i64 (share-owner-matches 3 0 20 21) 1) (refl))
+(theorem share-local-process () (== i64 (share-owner-matches 4 0 21 21) 1) (refl))
+(theorem share-other-process () (== i64 (share-owner-matches 4 0 20 21) 0) (refl))
+(theorem share-other-user () (== i64 (share-owner-matches 3 1 0 21) 0) (refl))
+
+; share_open.asm tries all 15 modes for the second open of the same file.
+; bits 0, 1 and 2 mark successful read, write and read/write opens in
+; each group of three columns from the dos results in tests/rigor/share.py.
+(defn share-group ((old i64) (group i64) (allowed i64)) i64
+  (let ((error (? (= group 0) 83 32)))
+    (and (= (share-conflict old group)       (? (& allowed 1) 0 error))
+         (= (share-conflict old (+ group 1)) (? (& allowed 2) 0 error))
+         (= (share-conflict old (+ group 2)) (? (& allowed 4) 0 error)))))
+(defn share-row ((old i64) (compat i64) (both i64) (write i64) (read i64) (none i64)) i64
+  (and (share-group old 0 compat) (share-group old 0x10 both)
+       (share-group old 0x20 write) (share-group old 0x30 read)
+       (share-group old 0x40 none)))
+(theorem share-open-matrix () (== i64
+  (and (share-row 0x00 7 0 0 0 0) (share-row 0x01 7 0 0 0 0) (share-row 0x02 7 0 0 0 0)
+       (share-row 0x10 0 0 0 0 0) (share-row 0x11 0 0 0 0 0) (share-row 0x12 0 0 0 0 0)
+       (share-row 0x20 0 0 1 0 1) (share-row 0x21 0 0 0 1 1) (share-row 0x22 0 0 0 0 1)
+       (share-row 0x30 0 0 2 0 2) (share-row 0x31 0 0 0 2 2) (share-row 0x32 0 0 0 0 2)
+       (share-row 0x40 0 0 7 0 7) (share-row 0x41 0 0 0 7 7) (share-row 0x42 0 0 0 0 7))
+  1) (refl))
+0

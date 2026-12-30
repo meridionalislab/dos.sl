@@ -1,0 +1,350 @@
+To boot the tracked ms-dos.qcow2, install qemu-system-x86_64 with
+PC BIOS support and run ./launch.sh. The disk boots as the first IDE
+drive with 96 MiB of RAM. Use --vga to open a GTK window. The serial
+terminal accepts Ctrl-A then X to quit.
+
+The launcher uses a temporary snapshot by default. With --persist,
+it initializes bin/drive.qcow2 once and writes to that private copy.
+Use one writer at a time. Back up or move this copy before starting
+over with a newer disk. Rebuilding the template leaves it untouched.
+
+Build on Linux with Python 3.10 or later, ld.lld, GNU binutils, NASM,
+dosfstools, mtools and qemu-system-x86_64. The kernels need slangsc with
+the SysV metal backend and slangas with raw output and a link map. The
+scripts look in bin/tools then /code/C++/meridionalis/slang/bin/tools.
+Override the paths with SLANGSC, SLANGAS, SLANGCHECK and SLANGCHECK_LLVM. Allow a
+64 MiB stack for the compiler and proof checker.
+
+To install the tested Slang tools, run the following from the
+repository root. The optional source directory must contain the four
+matching executables. With no argument the script reads the Slang build
+directory above. It verifies all four hashes before installing anything
+and refuses to overwrite a different reference. The copies stay in the
+ignored bin/tools directory. Use the environment overrides for other builds.
+
+    scripts/vendor-tools.sh /path/to/matching/bin/tools
+    (cd bin/tools && sha256sum -c SHA256SUMS)
+
+For the optional compiler and VM comparisons, also install the drivers.
+In this Slang release, bin/slang and bin/slangsc are identical copies of
+the SysV compiler. The bytecode compiler is slangcc, the native compiler
+is slangnc and the VM runner is slangvm. All four are in the upstream
+bin/tools directory. The regular kernel build uses slangsc and slangas.
+
+    scripts/vendor-tools.sh --all /path/to/matching/bin/tools
+    (cd bin/tools && sha256sum -c SHA256SUMS DRIVERS.sha256)
+
+The checksums in scripts/vendor-tools.sh identify the tested build.
+Keep local tool snapshots under bin/tools so they stay outside Git.
+
+To regenerate the standalone image, also install qemu-img and
+grub-mkimage or grub2-mkimage with the i386-pc modules. Set GRUB_DIR
+if they are outside /usr/lib/grub/i386-pc.
+
+    ./bake.sh
+    python3 tests/rigor/baked.py
+
+The default is OPT=O2. You can also use OPT=O1 or OPT=O3 for a
+manual build. Use ./bake.sh bin/other.qcow2 for a separate output
+and add --force to replace an existing alternative image. The build
+uses a temporary directory, checks the Multiboot layout, installs
+GRUB in the reserved FAT12 sectors and marks NATIVE.BIN as a hidden,
+read-only system file. The 4 MiB volume includes the sample files
+from scripts/disk.sh. The builder checks FAT integrity, validates the
+QCOW2 and compares the converted bytes with the raw disk before
+publishing. The disk test runs HELLO.COM and READFILE.EXE, then
+checks the private copy after another boot.
+
+Enable the tracked Git hooks once in each clone.
+
+    git config --local core.hooksPath scripts/hooks
+
+The pre-commit hook skips the build when the only staged changes are
+to *.md files or the root LICENSE. For other changes it checks out the
+staged files into a private directory, builds at O2 with the local tools
+and optional reference files, and adds ms-dos.qcow2 to the commit.
+The same hook runs for automatic merge commits and git am. A full
+optimized compile can take several minutes. Git does not enable
+repository hooks on clone.
+
+To build the images and start DOS, run
+
+    ./compile.sh
+    ./run.sh
+    ./run.sh assembly
+
+With a prebuilt kernel and disk, QEMU can run DOS without the Slang tools.
+Keep the launcher symlink and scripts/run.sh together with bin/native.bin
+or bin/assembly.bin. Supply bin/disk.img or name a raw FAT image on the
+command line. The launcher runs ./compile.sh for the selected kernel
+only when its binary is missing or empty. It ignores source timestamps.
+After editing a kernel, run ./compile.sh native or ./compile.sh assembly
+to rebuild it. Running ./compile.sh with no arguments builds both.
+This is the root symlink to scripts/build.sh.
+
+    ./run.sh native
+    ./run.sh assembly my-copy.img
+
+The launcher supplies 96 MiB of guest
+RAM. Use -m 96M when launching QEMU directly. The native image starts
+at 64 MiB. The loader needs space for the entire image, its stacks and
+a module before the kernel can run its own memory checks. E1 indicates
+that startup rejected the handoff or could not load a volume.
+
+The real-mode arena ends below the BIOS reservation and any conventional
+RAMDrive. The ported BIOS uses the firmware equipment word and memory
+count. On the 96 MiB QEMU machine, INT 15h/88h reports its legacy
+maximum of 63 MiB. Guest code runs on a separate one MiB bus.
+
+The native loader stages executables at A00000h and the assembly
+loader at C00000h. Assembly batch input stays at 410000h. Each port
+uses 5B0000h through 5EFFFFh for private PSP records, 5F0000h through
+5F07FFh for service scratch and 5F1000h through 5FAFFFh for resident
+ownership. Native saves resident blocks and vectors starting at 600000h.
+Assembly saves them at 1D00000h. The latter region belongs to EMS on
+the native port. Guest addresses 0500h:0100h through 0500h:01FFh are
+reserved for chaining to built-in interrupt services.
+
+Use --vga after the image
+name to enable a GTK window in addition to the serial terminal.
+Press Ctrl-A then X in the terminal to leave QEMU. To supply an existing
+volume, append the path to a raw FAT volume image. The default boot
+loads a private copy. Running scripts/disk.sh replaces bin/disk.img
+with the sample volume.
+
+    ./run.sh native --persist
+    ./run.sh assembly --persist
+    ./run.sh native --persist my-copy.img
+
+The first two commands use bin/drive.img. If absent, the launcher copies
+the sample disk to that path once. The last command changes the supplied
+file in place. Use a disposable copy. Supply a FAT12 or FAT16 volume
+without a partition table and with 512 byte sectors, at most 4 MiB.
+Wait for the prompt before quitting. Run one writer at a time. An E3
+message means a write or flush failed. A later successful commit retries
+the pending sectors. Quitting after an error can leave a partial update.
+
+To compare or copy diskettes, supply two distinct writable raw image
+files. For example, start with two fresh copies of the sample.
+
+    cp bin/disk.img a.img
+    cp bin/disk.img b.img
+    ./run.sh assembly --persist a.img b.img
+
+DISKCOMP A: B: compares the images. DISKCOPY A: B: overwrites B.
+Both files can change. Keep the originals elsewhere. The launcher
+uses the two IDE masters with dos-pio-pair.
+Using only one path leaves the secondary channel untouched.
+A valid second volume mounts as B. JOIN B: A:\DATA attaches it to
+an empty directory on A. JOIN B: /D detaches it.
+
+To create a bootable STARTUP diskette, first rebuild the US reference
+files as described below. The helper checks the required files against
+the local manifest and creates two new regular files in a new directory.
+The source contains SELECT.DAT and SELECT.HLP. Both SELECT programs
+are built into the kernels.
+
+    setup=$(mktemp -d)
+    python3 scripts/select-media.py "$setup/media"
+    ./run.sh native --persist "$setup/media/install.img" "$setup/media/startup.img"
+
+Use assembly in place of native for the other kernel. AUTOEXEC.BAT on
+A runs SELECT MENU. Press Enter at the diskette prompt and on the next
+two pages. Choose 1, 2 or 3 for the workspace and 1 through 4 for the
+country and keyboard. Enter accepts each selection. F1 opens help, F9
+shows the key assignments and F3 twice exits. Serial terminals can use
+?, K and X for these keys. Esc goes back.
+
+Review the selection and press Enter. Y at the final warning overwrites
+B, even if it already contains files. Any other reply cancels. Use only
+disposable images and stop the kernel before booting the result.
+
+    qemu-system-x86_64 -nic none -boot a -drive "file=$setup/media/startup.img,format=raw,if=floppy,snapshot=on"
+
+Run python3 tests/rigor/setup_dos.py to test both ports. It compares
+the stub and parser with the rebuilt US programs when present. A real
+BIOS boot checks the generated startup files on 720 and 1440 KiB disks.
+
+To try FDISK, first build the original reference files as described
+below. Select a new, disposable fixed disk image explicitly.
+
+    fixed=$(mktemp)
+    truncate -s 32M "$fixed"
+    ./run.sh native --fixed "$fixed"
+
+At the prompt, FDISK 1 /PRI:3 /EXT:10 /LOG:4 /Q immediately writes the
+partition records to that file. Stop QEMU before using the same fixed
+image with ./run.sh assembly --fixed "$fixed". Run FDISK and choose 4
+to inspect the table. The image persists even without --persist. Drive
+A still uses a private copy unless --persist is supplied. To use all
+three disks, run ./run.sh native --persist --fixed "$fixed" a.img b.img.
+
+Supply a distinct writable regular file of 2 to 504 MiB in whole 512
+byte sectors. The launcher attaches the file as the primary IDE slave.
+Do not use a device or a file containing important data. The build
+checks the 218 byte master bootstrap from bin/reference/FDISK.EXE.
+Without it, the ports refuse to initialize a blank fixed disk. Run
+python3 tests/rigor/fdisk.py to check partition records, cold boots and
+interchange with the rebuilt US DOS 4.00 guest on disposable images.
+
+To enable SMARTDrive, add this line to CONFIG.SYS on a copy of A.
+
+    DEVICE=SMARTDRV.SYS 256
+
+Boot with a disposable --fixed image or a mounted fixed FAT volume
+with 512-byte sectors. The standard floppy alone produces the original
+no-hard-drive message. Both ports supply the driver internally. Run
+python3 tests/rigor/smartdrv.py to test the guest controls, cached reads,
+write faults and cold restart on short-lived images. The original guest
+comparison uses bin/reference/SMARTDRV.SYS when available.
+
+For a private RAM disk, add the following line to CONFIG.SYS on A.
+
+    DEVICE=RAMDRIVE.SYS 256 512 64 /E
+
+Boot either kernel and use MD C:\WORK, COPY README.TXT C:\WORK\A.TXT
+and TYPE C:\WORK\A.TXT. The driver is built in. A second DEVICE line
+creates D. There is no backing file for C or D. Save important files
+on a persistent volume before exiting. The 96 MiB launcher supplies
+space for both RAM disks. Run python3 tests/rigor/ramdrive.py to check
+both ports and, when rebuilt, the original driver.
+
+To create a disk in expanded memory, place EMM386 before RAMDRIVE.
+
+    DEVICE=EMM386.SYS 1024 M4
+    DEVICE=RAMDRIVE.SYS 256 /A
+
+Run python3 tests/rigor/ems.py to compare memory handles, page
+mappings and RAM disk sectors. The alias tests give original DOS
+16 MiB because this release's driver can silently leave page windows
+unmapped at 64 MiB. Both Slang ports use 96 MiB.
+
+FORMAT B: /V:DATA overwrites B after ENTER. A blank image with the
+capacity of a standard floppy is sufficient. Build with the original
+MSBOOT record described below. FORMAT /B also requires the 102-byte
+warning stub extracted from the rebuilt bin/reference/FORMAT.COM.
+The build checks both guest payload hashes. For a bootable system, put
+IO.SYS, MSDOS.SYS and COMMAND.COM in A's root and run FORMAT B: /S.
+Use disposable image files for both drives.
+
+With two private formatted images and no JOIN, BACKUP A:\*.TXT B: /S
+asks for the source disk, then warns before erasing the files in the
+root directory of B. RESTORE B: A:\*.TXT /S /N restores missing files.
+Omitting /N allows replacement. Use /P to prompt for newer or read-only
+targets. Only complete single-disk DOS 4.00 sets are supported.
+Run python3 tests/rigor/backup.py to check both interchange directions.
+
+For the tests install the matching slangcheck, slangcheck-llvm and NASM. Start a
+Chef daemon or prebuild the client objects as described below. The recipe at tests/rigor/check.duck builds
+the DOS test clients. Set DOSROOT to the v4.0/src directory of the
+Microsoft archive for the optional original utility tests. The default
+is /code/Git/ms-dos/v4.0/src.
+
+    scripts/check.py
+    OPT=O0 scripts/check.py
+
+Builds and tests default to the checked flash profile for quick iteration.
+For a full compile set OPT to O0, O1, O2 or O3, for example
+OPT=O2 scripts/build.sh. The profile does not change the assembly passes.
+Profiles share bin/ so use separate copies for parallel runs.
+
+The native build requires Slang's --strict-kernel policy and the
+x86-boot-transition contract. The tested compiler includes Slang
+e2bbf578. Run ./compile.sh native to prepare the guest boot object,
+the profile's memory layout and the checked lookup table for static
+strings and buffers. To repeat the compiler check with those inputs,
+run
+
+    ulimit -s 65536
+    bin/tools/slangsc flash --strict-kernel --metal --generic-cpu \
+        --diag-format=json --link-arg bin/boot-native/msboot.o \
+        src/native.sl -o bin/strict-native.bin >bin/strict-native.jsonl 2>&1
+
+The normal build saves bin/boot-native/obligations.jsonl and a readable
+summary in bin/boot-native/verification.md. The report lists each
+external obligation and the CPU operations checked at boot. Its
+assumed status depends on the platform requirements in README.md.
+Running ./bake.sh saves the disk kernel's reports in bin/boot-baked/.
+Compare the kernel SHA-256 in each report with the image you run.
+
+The native image starts at 64 MiB. The flash and optimized builds
+reserve both stacks below 72 MiB. The larger O0 build needs space
+through 76 MiB, leaving fewer full 16 KiB frames for EMS. The loader
+places the volume above the stacks. Only after the copy can EMS use
+this memory. Rebuild with ./compile.sh when switching profiles.
+
+The assembly wrapper and standalone hardware fixtures use ordinary
+--metal and src/platform.sl. Their machine code and guest inputs
+are outside the native kernel verification.
+
+Use the proof inputs for strict and restricted checks. For example,
+the following Bash or Zsh commands exercise CHKDSK.
+
+    bin/tools/slangsc flash --strict-memory --type-work 200000000 \
+        --run src/proofs/chkdsk.sl
+    flags=(--restricted --work-limit=10000000)
+    for k in arena-bytes heap-bytes region-bytes static-bytes call-depth threads coroutines handles
+    do
+        flags+=(--limit "$k=65536")
+    done
+    bin/tools/slangcheck --backend=vm "${flags[@]}" src/proofs/chkdsk.sl
+    bin/tools/slangcheck-llvm --backend=sysv --machine-code \
+        "${flags[@]}" src/proofs/chkdsk.sl
+
+For src/proofs/prefix.sl, use --work-limit=32000000 in the flags above.
+The checker evaluates 4096 memory grants for the far call at PSP offset 5.
+scripts/check.py sets this limit for the proof and its negative controls.
+
+For a check of the COM loader, replace src/proofs/chkdsk.sl with
+tests/rigor/loader-closed.sl in the restricted commands. The closed
+entry tests Result, Reader and the stack calculation without console
+output. scripts/check.py also runs the printed SysV test and checks
+the closed computation at source call depth limits of 9 and 8. On
+the current checker it sums the live frames, red zone and service
+return at the SysV machine stack peak. The loader must pass with
+that many bytes and fail with one byte less. If an older checker
+does not report a stack peak, the script skips the byte limit test.
+
+The Slang commands return 1 for success. Run them with shell errexit
+disabled. The scripts use the usual shell convention of 0 for success.
+The tests also require both restricted checkers to reject explicit
+proof admissions. Passing a rule check does not verify a whole image.
+
+The test runner uses Chef for the clients in tests/rigor/check.duck.
+If the daemon is unavailable, the current recipe can be built with the
+same NASM commands locally before running scripts/check.py.
+
+    mkdir -p bin
+    while read -r op source target option
+    do
+        nasm -f elf64 "$source" -I./src -o "$target" || exit 1
+    done < tests/rigor/check.duck
+
+To compare against the original system, install DOSBox Staging and use
+a local copy of the Microsoft archive with its original build tools.
+
+    scripts/reference.py --source "$DOSROOT" --dosbox /path/to/dosbox
+    scripts/reference.py --source "$DOSROOT" --inventory
+    scripts/check.py
+
+The inventory command can also run on its own. It reads CPY.BAT, checks
+the original artifacts against bin/reference/manifest.json when available,
+and shows a source file for each partial implementation. The inventory
+does not run DOSBox or change the archive.
+
+The reference script runs archived tools on a temporary source copy
+and writes a manifest, logs and floppy image under bin/reference.
+Use a trusted archive. DOSBox Staging 0.82.2 produced a bootable system
+here. The build prepends TOOLS\BLD\INC and TOOLS\BLD\LIB to the DOS
+environment so the archived C compiler finds its headers and libraries.
+All 62 CPY.BAT entries were present in two local builds. Use the manifest
+to check the outputs of a particular build. The checks run the reference
+in a separate QEMU process when bin/reference/reference.img exists.
+
+SYS uses the original MSBOOT sector from the local reference build.
+Rebuild the images after creating bin/reference/boot.bin. The build
+verifies its SHA256 and links the 512 bytes as a data object into both
+ports. With no reference build, both images still boot and SYS refuses
+the transfer. To test a transfer, place IO.SYS and MSDOS.SYS under SRC
+and COMMAND.COM in the root of a disposable image. Run SYS A:\SRC A:
+from a port. The system tests boot the resulting floppy via the BIOS.

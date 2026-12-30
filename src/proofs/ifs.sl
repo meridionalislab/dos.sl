@@ -1,0 +1,18 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../programs/ifsfunc/ifs-rules.sl")
+(include "../programs/filesys/filesys-rules.sl")
+(theorem ifs-no-resident () (== i64 (ifs-error 0) 1) (refl))
+(theorem ifs-no-driver () (== i64 (ifs-error 1) 50) (refl))
+(theorem ifs-enable () (== i64 (ifs-local 7) 1) (refl))
+(theorem ifs-disable () (== i64 (ifs-local 8) 1) (refl))
+(theorem ifs-attach-list () (== i64 (ifs-local 6) 0) (refl))
+(theorem ifs-last () (== i64 (ifs-slot 5 5 2 1) 1) (refl))
+(theorem ifs-missing () (== i64 (ifs-slot 5 5 2 0) 0) (refl))
+(theorem ifs-upper () (== i64 (ifs-names 255) 1) (refl))
+(theorem ifs-overflow () (== i64 (ifs-names 256) 0) (refl))
+(theorem ifs-install () (== i64 (ifs-reply 0x5600) 0x56ff) (refl))
+(theorem fs-query () (== i64 (fs-status 1 0) 202) (refl))
+(theorem fs-detach () (== i64 (fs-status 2 1) 44) (refl))
+(theorem fs-attach () (== i64 (fs-status 3 1) 132) (refl))
+(ifs-error 1)

@@ -1,0 +1,18 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../kernel/fs/qualify-rules.sl")
+(theorem name-longest () (== i64 (name-fits 127) 1) (refl))
+(theorem name-terminator () (== i64 (name-fits 128) 0) (refl))
+(theorem name-negative () (== i64 (name-fits -1) 0) (refl))
+(theorem name-first () (== i64 (name-indexed 49 4) 1) (refl))
+(theorem name-zero () (== i64 (name-indexed 48 4) 0) (refl))
+(theorem name-fourth () (== i64 (name-indexed 52 4) 1) (refl))
+(theorem name-fifth () (== i64 (name-indexed 53 4) 0) (refl))
+(theorem name-prefix () (== i64 (name-boundary 84) 0) (refl))
+(theorem name-child () (== i64 (name-boundary 92) 1) (refl))
+(theorem name-exact () (== i64 (name-boundary 0) 1) (refl))
+(theorem name-parent-error () (== i64 (name-error 1) -3) (refl))
+(theorem name-leaf-error () (== i64 (name-error 0) -2) (refl))
+(theorem move-current () (== i64 (move-error 1 1 2) 16) (refl))
+(theorem move-drive () (== i64 (move-error 0 1 2) 17) (refl))
+(theorem move-local () (== i64 (move-error 0 2 2) 0) (refl))

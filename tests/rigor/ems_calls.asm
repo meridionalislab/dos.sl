@@ -1,0 +1,154 @@
+bits 16
+cpu 8086
+org 100h
+%macro test 1-4 0aaaaH,0bbbbh,0cccch
+  mov ax,%1
+  mov bx,%2
+  mov cx,%3
+  mov dx,%4
+  mov si,scratch
+  mov di,scratch
+  int 67h
+  mov di,[next]
+  stosw
+  mov ax,bx
+  stosw
+  mov ax,cx
+  stosw
+  mov ax,dx
+  stosw
+  mov [next],di
+%endmacro
+ mov ax,3567h
+ int 21h
+ ; the device may be resident at a different segment on every boot.
+ mov di,result
+ push ds
+ mov ax,es
+ mov ds,ax
+ pop es
+ mov si,0ah
+ mov cx,8
+ rep movsb
+ push es
+ pop ds
+ cmp word [result],4d45h
+ jne report
+ ; query the manager, allocate a zero-page raw handle, then a regular one.
+ test 40a5h
+ test 41a5h
+ test 42a5h
+ test 46a5h
+ test 4ba5h
+ test 4ca5h,1,2,0
+ test 4ca5h,1,2,1
+ test 4da5h
+ test 4e03h
+ test 4f02h,1,2,0
+ test 5200h,1,2,0
+ test 5202h
+ test 5402h
+ test 5801h
+ test 5900h
+ test 5901h
+ test 5a00h,0
+ test 5b02h
+ test 5d02h
+ test 5e00h
+ test 4300h,0
+ test 4300h,17
+ test 4300h,41
+ test 43a5h,2
+ test 42a5h
+ test 4b00h
+ test 4c00h,1,2,1
+ test 4c00h,1,2,2
+ test 4400h,0,2,1
+ test 4404h,0,2,1
+ test 441ch,0,2,1
+ test 4400h,2,2,1
+ test 4400h,0,2,8001h
+ test 4400h,0ffffh,2,0eeeeh
+ test 4700h,1,2,1
+ test 4700h,1,2,1
+ test 4500h,1,2,1
+ test 4800h,1,2,1
+ test 4800h,1,2,1
+ test 4500h,1,2,1
+ test 4500h,1,2,1
+ test 4200h
+ ; retest the empty pool and the full set of lim handle operations.
+ test 4000h
+ test 4100h
+ test 4b00h
+ test 4c00h,0,0,0
+ test 4d00h
+ test 4e03h
+ test 4e04h
+ test 4f02h,0,0,0
+ test 4f02h,0,1,0
+ test 4f02h,0,32,0
+ test 4f03h
+ test 5100h,1,0,1
+ test 5200h,0,0,0
+ test 5201h,0,0,0
+ test 5201h,1,0,0
+ test 5201h,100,0,0
+ test 5202h
+ test 5203h
+ test 5300h,0,0,0
+ test 5301h,0,0,0
+ test 5400h
+ test 5401h
+ test 5402h
+ test 5403h
+ test 5800h
+ test 5801h
+ test 5802h
+ test 5900h
+ test 5901h
+ test 5902h
+ test 5b02h
+ test 5d02h
+ test 5e00h
+ test 4400h,0ffffh,0,0
+ test 4400h,0,0,0
+ test 44ffh,0,0,0
+ test 44ffh,1234,0,0
+ test 44ffh,0,0,8888
+ test 4700h,1,2,0
+ test 4800h,1,2,0
+ test 4700h,1,2,42
+ test 4800h,1,2,42
+ test 4300h,2
+ test 5100h,5,0,1
+ test 4200h
+ test 5100h,17,0,1
+ test 5100h,41,0,1
+ test 4c00h,0,0,1
+ test 5200h,15,0,1
+ test 5201h,1,0,1
+ test 5201h,100h,0,1
+ test 5202h,99,0,1
+ test 5300h,0,0,1
+ test 5301h,0,0,1
+ test 5400h
+ test 5100h,0,0,1
+ test 4c00h,0,0,1
+ test 4500h,0,0,1
+ test 4200h
+ test 5a00h,0
+ test 4500h,0,0,1
+ test 4200h
+report:
+ mov dx,result
+ mov cx,[next]
+ sub cx,dx
+ mov bx,1
+ mov ah,40h
+ int 21h
+ mov ax,4c00h
+ int 21h
+next dw result+8
+result times 1024 db 0
+scratch times 4096 db 0

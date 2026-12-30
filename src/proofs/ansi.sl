@@ -1,0 +1,37 @@
+; Copyright (c) 2026 David Lucius Severus
+
+(include "../drivers/ansi/ansi-rules.sl")
+
+(theorem ansi-wide-mode () (== i64 (ansi-columns 0) 80) (refl))
+(theorem ansi-narrow-mode () (== i64 (ansi-columns 1) 40) (refl))
+(theorem ansi-home () (== i64 (ansi-position 80 1700 0 0) 0) (refl))
+(theorem ansi-bottom () (== i64 (ansi-position 80 0 25 80) 1999) (refl))
+(theorem ansi-wide-column () (== i64 (ansi-position 40 0 25 255) 999) (refl))
+(theorem ansi-invalid-row ((old i64)) (== i64 (ansi-position 80 old 26 3) old) (refl))
+(theorem ansi-to-top () (== i64 (ansi-cell 40 -200 10) 10) (refl))
+(theorem ansi-to-bottom () (== i64 (ansi-cell 80 255 12) 1932) (refl))
+(theorem ansi-to-left () (== i64 (ansi-cell 40 3 -255) 120) (refl))
+(theorem ansi-to-right () (== i64 (ansi-cell 80 4 200) 399) (refl))
+(theorem ansi-wrap () (== i64 (ansi-advance 40 1 39) 40) (refl))
+(theorem ansi-no-wrap () (== i64 (ansi-advance 80 0 79) 79) (refl))
+(theorem ansi-scroll-first () (== i64 (ansi-scroll 80 2000) 1920) (refl))
+(theorem ansi-scroll-last () (== i64 (ansi-scroll 40 1039) 999) (refl))
+(theorem ansi-byte-max () (== i64 (ansi-digit 25 5) 255) (refl))
+(theorem ansi-byte-wrap () (== i64 (ansi-digit 25 6) 0) (refl))
+
+(theorem ansi-last-record () (== i64 (ansi-record-end 144 254 2) 399) (refl))
+(theorem ansi-full-record () (== i64 (ansi-record-end 145 254 2) 145) (refl))
+(theorem ansi-delete-key ((used i64)) (== i64 (ansi-record-end used 1 1) used) (refl))
+(theorem ansi-delete-scan ((used i64)) (== i64 (ansi-record-end used 2 2) used) (refl))
+
+; retain the opposite field and both intensity flags
+(theorem ansi-reset ((attr i64)) (== i64 (ansi-attribute attr 0) 7) (refl))
+(theorem ansi-intense () (== i64 (ansi-attribute 0xf2 1) 0xfa) (refl))
+(theorem ansi-underline () (== i64 (ansi-attribute 0xde 4) 0xd9) (refl))
+(theorem ansi-blink () (== i64 (ansi-attribute 0x5e 5) 0xde) (refl))
+(theorem ansi-reverse () (== i64 (ansi-attribute 0x9a 7) 0xf8) (refl))
+(theorem ansi-hide () (== i64 (ansi-attribute 0xab 8) 0x88) (refl))
+(theorem ansi-fg () (== i64 (ansi-attribute 0xff 31) 0xfc) (refl))
+(theorem ansi-bg () (== i64 (ansi-attribute 0xfc 44) 0x9c) (refl))
+(theorem ansi-unknown ((attr i64)) (== i64 (ansi-attribute attr 48) attr) (refl))
+(ansi-attribute 7 31)
