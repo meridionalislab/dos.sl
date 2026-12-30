@@ -1,6 +1,7 @@
 # MS-DOS v4.0 rewritten in Slang (for AMD64)
 
 This repo contains an AMD64 port of MS-DOS v4.0 written in Slang.
+
 The **native kernel is verified** under Slang's
 [`--strict-kernel` memory policy](#native-kernel-verification), subject to
 [83 platform obligations](#kernel-verification-obligations).
@@ -9,6 +10,7 @@ The [rule proofs](src/proofs/) cover selected kernel and command behavior.
 There are two main variants, `asm/` and `src/`.
 
 `asm/` provides the source of the Slang assembly kernel.
+
 `src/` provides the source of the high-level Slang kernel.
 
 [`src/native.sl`](src/native.sl) is the main entry point and 
